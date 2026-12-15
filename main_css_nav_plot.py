@@ -9,7 +9,7 @@ def parse_args():
         "-s", "--sector", type=str, required=True, choices=("mkt", "aug", "agr", "mtl", "blk", "chm", "oil")
     )
     parser.add_argument("--since", type=str, required=True)
-    parser.add_argument("--tag", type=str, required=True, choices=("sgn", "abs"))
+    parser.add_argument("--tag", type=str, required=True, choices=("sgn", "sgn2", "abs"))
     return parser.parse_args()
 
 
