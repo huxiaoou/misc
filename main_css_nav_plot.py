@@ -3,10 +3,17 @@ from argparse import ArgumentParser
 from husfort.qplot import CPlotLinesWithBars
 
 
-def get_nav_df() -> pd.DataFrame:
-    ret_file = "data/rets_ALL.csim.main.csv"
+def get_nav_df(sector: str) -> pd.DataFrame:
+    if sector == "market":
+        ret_file = "data/rets_ALL.csim.main.csv"
+    else:
+        ret_file = "data/perf_sector_ret.opn-open_major.main.csv"
     ret_df = pd.read_csv(ret_file)
     ret_df = ret_df.set_index("trade_date")  # type: ignore
+    if sector == "market":
+        ret_df = ret_df.rename(columns={"open": sector})
+    else:
+        ret_df.columns = [z.lower() for z in ret_df.columns]
     nav_df = (1 + ret_df).cumprod()
     return nav_df
 
@@ -28,8 +35,8 @@ def parse_args():
 def plot_nav_css(data: pd.DataFrame, sector: str):
     artist = CPlotLinesWithBars(
         plot_data=data,
-        line_cols=["open"],
-        bar_cols=[sector],
+        line_cols=[f"{sector}_nav"],
+        bar_cols=[f"{sector}_csv"],
         line_color=["#A52A2A"],
         bar_color=["#1E90FF"],
         fig_name=f"nav_css_{sector}_plot",
@@ -37,9 +44,10 @@ def plot_nav_css(data: pd.DataFrame, sector: str):
     )
     artist.plot()
     artist.set_axis_x(
-        xtick_count=64,
+        xtick_count=32,
         xtick_label_rotation=90,
     )
+    artist.set_legend()
     artist.save_and_close()
     return
 
@@ -50,19 +58,20 @@ if __name__ == "__main__":
     sector = args.sector
     before = args.since
 
-    nav_df = get_nav_df()
+    nav_df = get_nav_df(sector=sector)
     print(nav_df)
 
     css_df = get_css_df()
     print(css_df)
 
-    data = pd.merge(
-        left=nav_df[["open"]],
+    plot_data = pd.merge(
+        left=nav_df[[sector]],
         right=css_df[[sector]],
         left_index=True,
         right_index=True,
         how="left",
+        suffixes=("_nav", "_csv"),
     ).truncate(before=before)
-    print(data)
+    print(plot_data)
 
-    plot_nav_css(data, sector)
+    plot_nav_css(plot_data, sector)
