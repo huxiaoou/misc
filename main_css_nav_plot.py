@@ -1,37 +1,38 @@
-if __name__ == "__main__":
-    import pandas as pd
+import pandas as pd
+from argparse import ArgumentParser
+from husfort.qplot import CPlotLinesWithBars
 
+
+def get_nav_df() -> pd.DataFrame:
     ret_file = "data/rets_ALL.csim.main.csv"
     ret_df = pd.read_csv(ret_file)
     ret_df = ret_df.set_index("trade_date")  # type: ignore
     nav_df = (1 + ret_df).cumprod()
-    print(nav_df)
+    return nav_df
 
+
+def get_css_df() -> pd.DataFrame:
     css_file = "data/css.main.csv"
     css_df = pd.read_csv(css_file, parse_dates=["datetime"])
     css_df.index = css_df["datetime"].map(lambda z: z.strftime("%Y-%m-%d"))  # type: ignore
+    return css_df
 
-    print(css_df)
 
-    data = pd.merge(
-        left=nav_df[["open"]],
-        right=css_df[["css"]],
-        left_index=True,
-        right_index=True,
-        how="left",
-    )
+def parse_args():
+    parser = ArgumentParser()
+    parser.add_argument("-s", "--sector", type=str, required=True)
+    parser.add_argument("--since", type=str, required=True)
+    return parser.parse_args()
 
-    print(data)
 
-    from husfort.qplot import CPlotLinesWithBars
-
+def plot_nav_css(data: pd.DataFrame, sector: str):
     artist = CPlotLinesWithBars(
         plot_data=data,
         line_cols=["open"],
-        bar_cols=["css"],
+        bar_cols=[sector],
         line_color=["#A52A2A"],
         bar_color=["#1E90FF"],
-        fig_name="nav_css_plot",
+        fig_name=f"nav_css_{sector}_plot",
         fig_save_dir="data",
     )
     artist.plot()
@@ -40,3 +41,28 @@ if __name__ == "__main__":
         xtick_label_rotation=90,
     )
     artist.save_and_close()
+    return
+
+
+if __name__ == "__main__":
+
+    args = parse_args()
+    sector = args.sector
+    before = args.since
+
+    nav_df = get_nav_df()
+    print(nav_df)
+
+    css_df = get_css_df()
+    print(css_df)
+
+    data = pd.merge(
+        left=nav_df[["open"]],
+        right=css_df[[sector]],
+        left_index=True,
+        right_index=True,
+        how="left",
+    ).truncate(before=before)
+    print(data)
+
+    plot_nav_css(data, sector)
