@@ -9,7 +9,7 @@ def parse_args():
         "-s", "--sector", type=str, required=True, choices=("mkt", "aug", "agr", "mtl", "blk", "chm", "oil")
     )
     parser.add_argument("--since", type=str, required=True)
-    parser.add_argument("--tag", type=str, required=True, choices=("sgn", "sgn2", "abs"))
+    parser.add_argument("--tag", type=str, required=True, choices=("sgn", "sgn2", "abs", "adj"))
     return parser.parse_args()
 
 
@@ -32,6 +32,8 @@ def get_css_df(tag: str) -> pd.DataFrame:
     css_file = f"data/css.main.{tag}.csv"
     css_df = pd.read_csv(css_file, parse_dates=["datetime"])
     css_df.index = css_df["datetime"].map(lambda z: z.strftime("%Y-%m-%d"))  # type: ignore
+    css_df = css_df.drop(columns=["datetime", "code"])
+    css_df = css_df.rolling(window=5).mean()
     return css_df
 
 
@@ -42,6 +44,7 @@ def plot_nav_css(data: pd.DataFrame, sector: str, tag: str):
         bar_cols=[f"{sector}_csv"],
         line_color=["#A52A2A"],
         bar_color=["#1E90FF"],
+        bar_alpha=0.6,
         fig_name=f"nav_css_{sector}_{tag}_plot",
         fig_save_dir="data",
     )
