@@ -31,8 +31,8 @@ def get_nav_df(sector: str) -> pd.DataFrame:
 def get_css_df(tag: str) -> pd.DataFrame:
     css_file = f"data/css.main.{tag}.csv"
     css_df = pd.read_csv(css_file, parse_dates=["datetime"])
-    css_df.index = css_df["datetime"].map(lambda z: z.strftime("%Y-%m-%d"))  # type: ignore
-    css_df = css_df.drop(columns=["datetime", "code"])
+    css_df = pd.pivot_table(data=css_df, values="csv", index="datetime", columns="code")
+    css_df.index = css_df.index.map(lambda z: z.strftime("%Y-%m-%d"))  # type: ignore
     css_df = css_df.rolling(window=5).mean()
     return css_df
 
